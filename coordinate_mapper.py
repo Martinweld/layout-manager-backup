@@ -10,7 +10,7 @@ class CoordinateMapper:
     Handles bidirectional coordinate transformation with proper scaling.
     
     The mapper stores:
-    - Original PDF dimensions (from PyMuPDF)
+    - Original PDF dimensions (from PDF backend)
     - Current scaled image dimensions (displayed)
     - Widget display area
     

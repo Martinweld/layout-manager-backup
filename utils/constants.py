@@ -36,7 +36,7 @@ UI_DIMENSIONS = {
 
 # PDF rendering
 PDF_RENDERING = {
-    'zoom_factor': 2.0,  # Initial PyMuPDF zoom
+    'zoom_factor': 2.0,  # Initial PDF render scale
     'max_zoom': 5.0,
     'min_zoom': 0.5,
     'zoom_increment': 1.1,

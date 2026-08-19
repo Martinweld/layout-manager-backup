@@ -19,7 +19,7 @@ Three coordinate systems are in play:
 
 ### 1. **PDF Coordinates**
 - Origin: (0, 0) at top-left
-- Units: Points (1/72 inch), from PyMuPDF
+- Units: Points (1/72 inch), from the PDF backend
 - Example: 612×792 for letter-size (8.5×11 inches)
 - **Used for:** Zone storage, persistent data
 
@@ -168,7 +168,7 @@ class LayoutView:
         self.pdf_document = None
     
     def load_pdf(self, path):
-        self.pdf_document = fitz.open(path)
+        self.pdf_document = open_pdf_document(path)
         self.render_page(0)
     
     def render_page(self, page_num):

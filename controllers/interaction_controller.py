@@ -17,7 +17,7 @@ Does NOT handle:
 from enum import Enum
 from typing import Optional, Callable
 from datetime import datetime
-from PyQt6.QtCore import Qt
+from qt_compat import Qt
 from models.zone import Zone, ZoneState
 from utils.constants import GRID
 

@@ -50,7 +50,7 @@ class CoordinateMapper:
         Initialize mapper with PDF dimensions.
         
         Args:
-            pdf_width: Original PDF width in points (from PyMuPDF)
+            pdf_width: Original PDF width in points (from PDF backend)
             pdf_height: Original PDF height in points
             enable_debug: Enable coordinate debugging
         """

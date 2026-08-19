@@ -357,7 +357,7 @@ def test_screen_to_pdf_round_trip():
 
 | Operation | Time | Notes |
 |-----------|------|-------|
-| Load PDF | ~100ms | PyMuPDF rendering |
+| Load PDF | ~100ms | QtPdf rendering |
 | Render zones | <1ms | In-memory cache |
 | Zone hit test | <1ms | Vector math |
 | Database save | ~10ms | SQLite |

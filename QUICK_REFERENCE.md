@@ -228,7 +228,7 @@ zone_wi_mapping:
 1. **Rendering** - Zones are cached in memory. Only redraw when changed.
 2. **Hit Testing** - `get_zones_at_point()` uses vector math, very fast.
 3. **Database** - Indices on `created` and `last_modified` for sorting.
-4. **PDF Loading** - Use PyMuPDF zoom matrix for quality: `Matrix(2, 2)`.
+4. **PDF Loading** - Use the PDF backend render scale for quality.
 
 ## Logging
 

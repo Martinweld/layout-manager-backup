@@ -4,15 +4,14 @@ Handles system DPI variations (96 DPI, 120 DPI, 144 DPI, etc.)
 Critical for desktop applications on multi-monitor setups.
 """
 
-from PyQt6.QtGui import QGuiApplication
-from PyQt6.QtCore import Qt
+from qt_compat import QGuiApplication, Qt
 
 
 class DPIManager:
     """
     Manages DPI-aware scaling for cross-platform consistency.
     
-    PyQt6 automatically scales based on system DPI, but we need to:
+    Qt automatically scales based on system DPI, but we need to:
     1. Track the actual DPI
     2. Provide consistent pixel calculations
     3. Handle coordinate transformations with DPI in mind

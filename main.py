@@ -3,16 +3,13 @@ import sys
 import math
 from copy import deepcopy
 from typing import Any, Dict, List, Optional
-from PyQt6.QtWidgets import QApplication, QMainWindow, QWidget, QHBoxLayout, QListWidget, QListWidgetItem, QLabel, QVBoxLayout, QFileDialog, QPushButton, QTextEdit, QComboBox, QLineEdit, QInputDialog, QTabWidget, QMenuBar, QMenu, QMessageBox, QSpinBox, QCheckBox, QFontComboBox, QSplitter, QSizePolicy, QScrollArea
-from PyQt6.QtCore import Qt, pyqtSignal, QEvent
-from PyQt6.QtGui import QFont, QPainter, QColor, QImage, QPen, QPalette, QTextCursor, QTextCharFormat, QBrush, QAction, QFontMetrics, QDesktopServices, QKeySequence
-from PyQt6.QtCore import QUrl
 from html import escape
 
-import fitz  # PyMuPDF
 from models.coordinate_system import CoordinateMapper
 from models.zone import Zone, ZoneState, TextAnnotation
 from managers.zone_manager import ZoneManager
+from pdf_backend import render_first_page
+from qt_compat import QApplication, QAction, QBrush, QCheckBox, QColor, QComboBox, QDesktopServices, QEvent, QFileDialog, QFont, QFontComboBox, QFontMetrics, QHBoxLayout, QImage, QInputDialog, QLabel, QKeySequence, QLineEdit, QListWidget, QListWidgetItem, QMainWindow, QMenu, QMenuBar, QMessageBox, QPainter, QPalette, QPen, QPointF, QPushButton, QRectF, QScrollArea, QSizePolicy, QSpinBox, QSplitter, QTabWidget, QTextCharFormat, QTextCursor, QTextEdit, QUrl, QVBoxLayout, QWidget, Qt, Signal
 from controllers.interaction_controller import InteractionController, InteractionMode
 from utils.constants import COLORS, ZONE_RENDERING, UI_DIMENSIONS, PDF_RENDERING, DEFAULT_LAYER_COLORS
 
@@ -124,28 +121,12 @@ class LayoutView(QWidget):
             True if successful
         """
         try:
-            doc = fitz.open(path)
-            page = doc.load_page(0)
+            rendered_page = render_first_page(path, PDF_RENDERING['zoom_factor'])
 
-            # Get PDF dimensions
-            pdf_rect = page.rect
-            pdf_width = pdf_rect.width
-            pdf_height = pdf_rect.height
+            self.image = rendered_page.image
+            self.coordinate_mapper = CoordinateMapper(rendered_page.pdf_width, rendered_page.pdf_height)
 
-            # Render to image
-            pix = page.get_pixmap(matrix=fitz.Matrix(2, 2))
-            img = QImage(
-                pix.samples,
-                pix.width,
-                pix.height,
-                pix.stride,
-                QImage.Format.Format_RGBA8888 if pix.alpha else QImage.Format.Format_RGB888
-            )
-
-            self.image = img
-            self.coordinate_mapper = CoordinateMapper(pdf_width, pdf_height)
-
-            print(f"[OK] PDF loaded: {pdf_width:.0f}x{pdf_height:.0f} pts")
+            print(f"[OK] PDF loaded: {rendered_page.pdf_width:.0f}x{rendered_page.pdf_height:.0f} pts")
             self.update()
             return True
 
@@ -258,7 +239,6 @@ class LayoutView(QWidget):
 
         # If zone has polygon points, render as polygon
         if getattr(zone, 'points', None):
-            from PyQt6.QtCore import QPointF
             pts = []
             for px, py in zone.points:
                 sc = self.coordinate_mapper.pdf_to_screen(px, py)
@@ -312,7 +292,6 @@ class LayoutView(QWidget):
         brush_col.setAlpha(80)
         painter.setBrush(brush_col)
         if polygon:
-            from PyQt6.QtCore import QPointF
             qpoints = [QPointF(p.x(), p.y()) for p in polygon]
             painter.drawPolygon(*qpoints)
         else:
@@ -486,7 +465,6 @@ class LayoutView(QWidget):
         painter.setPen(pen)
 
         if poly:
-            from PyQt6.QtCore import QPointF
             qpts = [QPointF(x, y) for x, y in poly]
             painter.drawPolyline(*qpts)
             return 
@@ -529,7 +507,6 @@ class LayoutView(QWidget):
         width = max((metrics.horizontalAdvance(line) for line in lines), default=8)
         width = max(width, 8)
         height = max(metrics.lineSpacing() * len(lines), metrics.height())
-        from PyQt6.QtCore import QRectF
         return QRectF(float(screen_x), float(screen_y), float(width), float(height))
 
     def _find_annotation_at(self, screen_x: int, screen_y: int) -> Optional[TextAnnotation]:
@@ -859,7 +836,7 @@ class ZoneTextEdit(QTextEdit):
 
 
 class LayerListWidget(QListWidget):
-    order_changed = pyqtSignal()
+    order_changed = Signal()
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -1539,7 +1516,6 @@ class ProjectWidget(QWidget):
             self._select_layer_item(self.zone_manager.active_layer_id)
 
     def _on_new_layer(self):
-        from PyQt6.QtWidgets import QInputDialog
         name, ok = QInputDialog.getText(self, "New Layer", "Layer name:")
         if ok and name:
             self.zone_manager.create_layer(name, "")
@@ -2007,6 +1983,31 @@ class MainWindow(QMainWindow):
         shortcuts_action = QAction("Keyboard Shortcuts", self)
         shortcuts_action.triggered.connect(self._show_shortcuts)
         help_menu.addAction(shortcuts_action)
+
+        help_menu.addSeparator()
+
+        notices_action = QAction("Third-Party Notices", self)
+        notices_action.triggered.connect(lambda: self._open_doc_file("THIRD_PARTY_NOTICES.md"))
+        help_menu.addAction(notices_action)
+
+        compliance_action = QAction("Release Compliance Checklist", self)
+        compliance_action.triggered.connect(lambda: self._open_doc_file("RELEASE_COMPLIANCE_CHECKLIST.md"))
+        help_menu.addAction(compliance_action)
+
+        eula_action = QAction("EULA Template", self)
+        eula_action.triggered.connect(lambda: self._open_doc_file("EULA_TEMPLATE.md"))
+        help_menu.addAction(eula_action)
+
+    def _open_doc_file(self, file_name: str):
+        """Open a project documentation file with the system default application."""
+        doc_path = os.path.join(os.path.dirname(__file__), file_name)
+        if not os.path.exists(doc_path):
+            QMessageBox.warning(self, "File Not Found", f"Could not find: {file_name}")
+            return
+
+        opened = QDesktopServices.openUrl(QUrl.fromLocalFile(doc_path))
+        if not opened:
+            QMessageBox.warning(self, "Open Failed", f"Unable to open: {doc_path}")
 
     def _focused_widget_consumed_undo(self, redo: bool = False) -> bool:
         focus_widget = QApplication.focusWidget()
